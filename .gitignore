@@ -1,0 +1,97 @@
+# ===== ObraGest — o que NUNCA vai para o repositório =====
+
+# Variáveis de ambiente e credenciais (só o .env.example, sem valores, entra no Git)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.jks
+*.keystore
+credentials*.json
+service-account*.json
+secrets*.json
+*.secret
+
+# Dados reais da empresa: cópias de segurança, exportações e planilhas
+obragest-backup-*.json
+backup*/
+backups/
+dumps/
+*.dump
+*.sql
+*.sql.gz
+# esquema do banco (sem dados) pode entrar:
+!db/esquema/*.sql
+!supabase/migrations/*.sql
+*.sqlite
+*.sqlite3
+*.db
+*.bak
+*.zip
+*.7z
+*.rar
+*.tar
+*.tar.gz
+
+# Planilhas e documentos (notas fiscais, folhas de pagamento, fichas de EPI…)
+# Os exemplos INVENTADOS dos testes ficam em testes/ e são liberados abaixo.
+*.xlsx
+*.xls
+*.xlsm
+*.ods
+*.csv
+*.pdf
+*.docx
+*.doc
+*.png
+*.jpg
+*.jpeg
+*.heic
+*.webp
+!testes/*.csv
+!testes/*.png
+
+# Arquivos do SPED gerados pelo sistema
+SPED*.txt
+sped-*.txt
+
+# Logs e temporários
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+*.swp
+*~
+
+# Dependências e caches
+node_modules/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.cache/
+.venv/
+venv/
+playwright-report/
+test-results/
+
+# Saídas de teste (fotografias de telas, comparações)
+testes/saida/
+atual.json
+
+# Sistema e editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.code-workspace
+
+# Configurações locais do Claude Code
+.claude/settings.local.json
+CLAUDE.local.md

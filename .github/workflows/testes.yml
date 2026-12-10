@@ -1,0 +1,44 @@
+name: Testes do ObraGest
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: index.html está igual ao que o src/ monta
+        run: node build.mjs /tmp/index.gerado.html && cmp index.html /tmp/index.gerado.html
+      - name: Sintaxe do JavaScript
+        run: node testes/sintaxe.mjs index.html
+      - name: Instalar Playwright
+        run: |
+          pip install -r testes/requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Contas internas (datas, valores, férias, categorias, cotação)
+        run: python testes/unitarios.py
+      - name: Testes funcionais (login, perfis, financeiro, compras, anexos, painel)
+        run: python testes/funcional.py index.html
+      - name: Integração entre as telas e entre os perfis
+        run: python testes/integracao.py index.html
+      - name: Testes de ataque (telas, ações, injeção de código, login)
+        run: python testes/seguranca.py index.html
+      - name: Nenhuma tela mudou sem querer (327 telas em 5 perfis)
+        run: |
+          python testes/equivalencia.py index.html /tmp/atual.json
+          python testes/compara.py testes/referencia.json /tmp/atual.json
+      - name: Layout em 7 tamanhos de tela
+        run: python testes/layout.py index.html
+      - name: Todas as telas abrem sem erro
+        run: python testes/smoke.py index.html
