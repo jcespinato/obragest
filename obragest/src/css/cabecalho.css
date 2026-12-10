@@ -1,0 +1,14 @@
+/* VOICE: ferramenta de trabalho de canteiro — direta, legível, sem enfeite.
+   IDEA: a prancha de projeto (planta azul) com fita de sinalização: a obra no centro.
+   PICTURE: barras físico x financeiro de cada obra e semáforo de pendências no primeiro olhar.
+   COLOUR and TYPE: azul planta #1736c4 dominante, laranja cone #ff6a13 de acento, semáforo verde/amarelo/vermelho; Archivo + Inter.
+   LAYOUT: barra lateral azul fixa, conteúdo até 1240px, tabelas que empilham no celular. */
+:root{color-scheme:light dark;--bg:light-dark(#f7f6f2,#111317);--card:light-dark(#fff,#1a1d22);--ink:light-dark(#15181c,#ebe9e3);--mut:light-dark(#5b616a,#9ca3ab);--line:light-dark(#e2dfd6,#2b3037);--pri:light-dark(#1736c4,#8aa2ff);--pri2:light-dark(#e9edff,#1c2547);--side:light-dark(#1131a8,#0c1a55);--acc:#ff6a13;--g:light-dark(#18864b,#4cc785);--gb:light-dark(#e3f5ea,#12301f);--y:light-dark(#a86a00,#f0bd45);--yb:light-dark(#fff3d1,#3a2e0f);--r:light-dark(#c62f25,#ff7b70);--rb:light-dark(#fde5e2,#3d1714)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+a{color:var(--pri)}button,input,select,textarea{font:inherit;color:inherit}
+.scroll,pre{overflow-x:auto}code{overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:8em!important;text-align:start!important}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-size:12px}.stack td:empty{display:none}}

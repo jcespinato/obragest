@@ -1,0 +1,17 @@
+{
+  "name": "obragest",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sistema de gestão para construtoras (obras, financeiro, compras, RH, almoxarifado).",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node build.mjs /tmp/obragest-check.html && cmp index.html /tmp/obragest-check.html && node testes/sintaxe.mjs index.html",
+    "format": "prettier --write \"src/js/*.js\""
+  },
+  "devDependencies": {
+    "prettier": "3.8.1"
+  }
+}

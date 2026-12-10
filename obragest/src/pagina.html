@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ObraGest</title>
+<meta name="claude:search" content="Sistema de gestão integrada para construtoras de obras públicas, com a obra como centro de tudo. Reúne RH (EPI, ASO, treinamentos), financeiro (contas a pagar e receber, fluxo de caixa), compras com cotação e SPED, almoxarifado com rastreio de ferramentas e o acompanhamento físico-financeiro de cada obra. Interface em azul de planta técnica com alertas em verde, amarelo e vermelho, parecida com um ERP de obras.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+@@css cabecalho.css@@
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<style>
+@@css complementos.css@@
+</style>
+</head>
+<body>
+<style>
+@@css base.css@@
+</style>
+<style>
+@@css componentes.css@@
+</style>
+<style>
+@@css responsivo.css@@
+</style>
+<div class="app">
+  <aside class="side">
+    <a class="logo" href="#painel"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="12" width="12" height="19" rx="2" fill="#fff"/><rect x="18" y="5" width="13" height="26" rx="2" fill="#ff6a13"/><rect x="6" y="16" width="3" height="3" fill="#1131a8"/><rect x="6" y="22" width="3" height="3" fill="#1131a8"/><rect x="21" y="9" width="3" height="3" fill="#1b0d00"/><rect x="26" y="9" width="3" height="3" fill="#1b0d00"/><rect x="21" y="15" width="3" height="3" fill="#1b0d00"/><rect x="26" y="15" width="3" height="3" fill="#1b0d00"/></svg><span>ObraGest</span></a>
+    <nav id="nav"><a href="#painel" class="on">Painel</a><a href="#obras">Obras</a><a href="#rh">RH</a><a href="#financeiro">Financeiro</a><a href="#compras">Compras</a><a href="#almoxarifado">Almoxarifado</a></nav>
+    <div class="foot">Gestão integrada para construtoras de obras públicas.</div>
+  </aside>
+  <div class="main">
+    <div class="top" id="top">
+      <label id="fObraL">Obra <select id="fObra"><option value="">Todas as obras</option></select></label>
+      <label id="fPerfilL">Perfil <select id="fPerfil"></select></label><span id="userChip" class="pill" hidden></span><button type="button" id="btnBusca" class="btn s sm" data-act="busca" title="Buscar em todo o sistema (Ctrl+K)" hidden>Buscar</button><a href="#ajuda" id="btnAjuda" class="btn s sm">Ajuda</a><button type="button" id="btnLock" class="btn s sm" data-act="segLockNow" hidden>Bloquear</button><button type="button" id="btnSair" class="btn s sm" data-act="sair" hidden>Sair</button>
+      <span class="sync loc" id="sync"><i></i>Conectando…</span>
+    </div>
+    <main id="view"><div class="empty">Carregando o ObraGest…</div></main>
+  </div>
+</div>
+<div id="modal"></div>
+<div id="toast" role="status"></div>
+<script>
+{
+@@js@@
+}
+</script>
+</body></html>
