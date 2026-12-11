@@ -125,7 +125,7 @@ Todos usam dados **inventados** (`testes/seed.js`, gerado por `testes/dados_test
 | `python testes/seguranca.py index.html` | ataques: telas fora do perfil pelo endereço, todas as ações disparadas por perfis sem permissão (reprova se gravar), código injetado em todos os campos de texto, sessão inventada, força bruta, login bloqueado, "Ver como", exportação para o contador só por Financeiro e Direção e escala de privilégio pelo banco (limite conhecido). `SECOES=24` roda só as seções escolhidas |
 | `python testes/imagens.py antes.html depois.html` | compara as telas como imagem, pixel a pixel (use ao mexer em estilo) |
 
-Instalação: `pip install -r testes/requirements.txt && python -m playwright install chromium` (ou defina `CHROME` com o caminho do Chrome).
+Instalação: `pip install -r testes/requirements.txt && python -m playwright install chromium`. Os testes abrem o navegador no fuso de Brasília (`timezone_id`), então dão o mesmo resultado em qualquer máquina (ou defina `CHROME` com o caminho do Chrome).
 
 **Mudou algo de propósito na tela?** O teste de equivalência vai acusar. Confira a diferença e, se estiver certa, gere a nova referência: `python testes/equivalencia.py index.html testes/referencia.json`.
 

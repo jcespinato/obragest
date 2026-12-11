@@ -22,7 +22,7 @@ async def main():
     async with async_playwright() as p:
         nav = await p.chromium.launch(executable_path=CHROME) if CHROME else await p.chromium.launch()
         for largura, nome in [(1300, 'computador'), (390, 'celular')]:
-            ctx = await nav.new_context(viewport={'width': largura, 'height': 900})
+            ctx = await nav.new_context(timezone_id='America/Sao_Paulo', viewport={'width': largura, 'height': 900})
             pg = await ctx.new_page()
             pg.on('pageerror', lambda e: erros.append(f'{nome}: {e}'))
             await pg.goto((RAIZ / 'testes' / 'blank.html').as_uri())

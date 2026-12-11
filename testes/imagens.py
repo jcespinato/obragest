@@ -6,7 +6,7 @@ from PIL import Image,ImageChops
 AQUI=pathlib.Path(__file__).resolve().parent
 SEEDRAND="(()=>{let s=12345;Math.random=()=>{s=(s*1103515245+12345)%2147483648;return s/2147483648}})();"
 async def fotos(b,page,vw,u):
-    ctx=await b.new_context(viewport={'width':vw[0],'height':vw[1]}); await ctx.route('**/fonts.googleapis.com/**', lambda r: r.abort())
+    ctx=await b.new_context(timezone_id='America/Sao_Paulo', viewport={'width':vw[0],'height':vw[1]}); await ctx.route('**/fonts.googleapis.com/**', lambda r: r.abort())
     pg=await ctx.new_page(); await pg.clock.set_fixed_time('2026-12-09T15:00:00-03:00')
     await pg.goto((AQUI/'blank.html').as_uri()); await pg.evaluate(open(AQUI/'seed.js').read())
     await ctx.add_init_script(script=SEEDRAND); await ctx.add_init_script(path=str(AQUI/'mock.js'))

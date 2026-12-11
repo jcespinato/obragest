@@ -56,7 +56,7 @@ def envenena(v, k=''):
 
 
 async def nova_sessao(b, seed, largura=1300):
-    ctx = await b.new_context(viewport={'width': largura, 'height': 900}, accept_downloads=True)
+    ctx = await b.new_context(timezone_id='America/Sao_Paulo', viewport={'width': largura, 'height': 900}, accept_downloads=True)
     await ctx.route('**/fonts.googleapis.com/**', lambda r: r.abort())
     pg = await ctx.new_page()
     erros = []

@@ -173,7 +173,7 @@ async def main():
     falhas = 0
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=os.environ.get('CHROME') or None)
-        ctx = await b.new_context()
+        ctx = await b.new_context(timezone_id='America/Sao_Paulo')
         await ctx.route('**/fonts.googleapis.com/**', lambda r: r.abort())
         pg = await ctx.new_page()
         erros = []
