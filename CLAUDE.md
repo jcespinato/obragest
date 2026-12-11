@@ -55,7 +55,7 @@ Sistema de gestão para construtora de obras públicas (obras, financeiro, compr
 
 ## Exportação para o contador
 
-- `20b-exportacao-contador.js`: Financeiro › Relatórios › **Exportar para o contador** (`A.contadorAbrir`, `A.contadorGerar`; só `fin.edit` ou `admin`, conferido no `ACTP` e dentro das funções por `podeContador()`). É para a contabilidade (ECD): entram **todos** os pagamentos e recebimentos, não só compras; o SPED Fiscal continua só com as notas de compra.
+- `20b-exportacao-contador.js`: botão **Exportar para o contador** no topo do Financeiro (ao lado do título) e também em Financeiro › Relatórios (`A.contadorAbrir`, `A.contadorGerar`; só `fin.edit` ou `admin`, conferido no `ACTP` e dentro das funções por `podeContador()`). É para a contabilidade (ECD): entram **todos** os pagamentos e recebimentos, não só compras; o SPED Fiscal continua só com as notas de compra.
 - `contadorDados(mes, crit, cx)` lê `LANC()` (contas e linhas da relação de pagamentos) com `podeVerL`, `noEscopo` e o filtro `ccChave`; critério `pag` (data de cada baixa) ou `venc` (vencimento). Cada baixa de `l.pagamentos` vira uma linha (`contadorEventos`, código interno `id-1`, `id-2`…); conta antiga sem a lista vira uma baixa só. CPF/CNPJ por `l.cnpj` ou `quemRecebeu`.
 - Abas (`contadorAbas`): Pagamentos, Recebimentos, Em aberto (vence no mês e não foi pago), Resumo (por categoria, por obra/centro de custo e totais, que fecham com a aba Pagamentos) e Pendências (pago sem comprovante, material sem nota, anexo que não baixou). A tela mostra a prévia e o aviso de LGPD (CPF e salários). Registra na auditoria.
 - Com "Incluir notas e comprovantes", sai um .zip com a planilha e `Anexos/<categoria>/<código> - <tipo> - <nome>` (baixados de `/_blob/<id>`).

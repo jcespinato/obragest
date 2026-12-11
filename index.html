@@ -4208,7 +4208,11 @@ VIEWS.financeiro = () => {
     b = `<div class="card"><h2>Exportar para Excel</h2><p class="mut sm">Mesmas colunas da planilha de hoje: obra, centro de custo, fornecedor, quem comprou, valor, vencimento, pago ou não.</p><div class="frm"><div class="grid"><label class="fld">Agrupar por<select id="relG">${['Lançamentos (detalhado)', 'Obra', 'Centro de custo', 'Fornecedor', 'Mês'].map(x => `<option>${x}</option>`).join('')}</select></label><label class="fld">Tipo<select id="relT"><option value="pagar">A pagar</option><option value="receber">A receber</option></select></label><label class="fld">Centro de custo / obra${ccSel('relCCx', L).replace('data-ch="ogF" data-k="relCCx"', 'id="relCCx"')}</label><label class="fld">De<input type="date" id="relA" value="${addM(today(), -3)}"></label><label class="fld">Até<input type="date" id="relB" value="${addM(today(), 3)}"></label></div></div><div class="acts"><button class="btn" data-act="relExp">Gerar Excel</button></div></div>${podeContador() ? `<div class="card"><h2>Exportar para o contador</h2><p class="mut sm">Planilha do mês com todos os pagamentos e recebimentos (folha, benefícios, impostos, compras, medições), com CPF/CNPJ, categoria, obra, nota e comprovante, para a contabilidade. Pode levar junto as notas e os comprovantes num arquivo .zip.</p><div class="acts"><button class="btn" data-act="contadorAbrir">Exportar para o contador</button></div></div>` : ''}`;
   return (
     autBanner() +
-    head('Financeiro', `${brl(sum(ab, l => l.valor - (+l.valorPago || 0)))} a pagar em aberto`, '') +
+    head(
+      'Financeiro',
+      `${brl(sum(ab, l => l.valor - (+l.valorPago || 0)))} a pagar em aberto`,
+      podeContador() ? '<button class="btn" data-act="contadorAbrir">Exportar para o contador</button>' : ''
+    ) +
     `<div class="kpis">${kpi('Vencidos', brlk(sum(venc, l => l.valor)), venc.length + ' títulos', venc.length ? 'r' : '')}${av.length ? kpi('A avaliar', brlk(sum(av, l => saldoL(l))), av.length + ' vencidos há mais de ' + nAv + ' d') : ''}${kpi('Vencem em 7 dias', brlk(sum(sem, l => l.valor)), sem.length + ' títulos', sem.length ? 'y' : '')}${kpi('Aguardando liberação', num(apr.length), brlk(sum(apr, l => l.valor)), apr.length ? 'y' : '')}${kpi('A receber', brlk(sum(R.filter(aberto), l => l.valor - (+l.valorPago || 0))), R.filter(aberto).length + ' medições')}</div>` +
     T.html +
     b
