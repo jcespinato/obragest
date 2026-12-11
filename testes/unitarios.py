@@ -125,7 +125,7 @@ async def confere_arquivos(pg):
     b64 = await pg.evaluate("""async () => {
       const O = window.__OG;
       const x = O.xlsxPlanilha([{ nome: 'Pagamentos', colunas: [{t:'Data',tipo:'data',w:12},{t:'Descrição',tipo:'texto',w:30},{t:'Valor',tipo:'moeda',w:14}],
-        linhas: [['2026-11-05', '=1+1 <b>&"', 1234.5], ['2026-11-30', 'Ação ç', 0.1]] }, { nome: 'Resumo', colunas: [{t:'Item',tipo:'texto'}], linhas: [] }]);
+        linhas: [['2026-11-05', '=1+1 <b>&"', 1234.5], ['2026-11-30', 'Ação\\u0007 ç\\uFFFF', 0.1]] }, { nome: 'Resumo', colunas: [{t:'Item',tipo:'texto'}], linhas: [] }]);
       const z = O.zipArquivos([{ nome: 'Pasta/ação.txt', dados: 'olá' }, { nome: 'b.bin', dados: new Uint8Array([0, 255, 7]) }]);
       const enc = async bl => { const u = new Uint8Array(await bl.arrayBuffer()); let s = ''; for (const c of u) s += String.fromCharCode(c); return btoa(s); };
       return [await enc(x), await enc(z)];
@@ -151,6 +151,7 @@ async def confere_arquivos(pg):
     confere(ok_xml, 'xlsx: todo XML é válido')
     s1 = zx.read('xl/worksheets/sheet1.xml').decode()
     confere('<f>' not in s1 and '=1+1 &lt;b&gt;&amp;&quot;' in s1, 'xlsx: texto com = e < vira texto, nunca fórmula nem HTML')
+    confere('Ação ç<' in s1, 'xlsx: caracteres de controle que o Excel recusa são tirados')
     confere('state="frozen"' in s1 and '<v>46331</v>' in s1, 'xlsx: primeira linha fixa e data como data')
     try:
         import openpyxl

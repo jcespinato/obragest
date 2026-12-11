@@ -86,7 +86,7 @@ function zipArquivos(arqs) {
 // texto seguro para XML: escapa e tira caracteres que o XML não aceita
 const xmlTxt = v =>
   String(v ?? '')
-    .replace(/[^\t\n\r -퟿-�\u{10000}-\u{10FFFF}]/gu, '')
+    .replace(/[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
