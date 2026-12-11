@@ -8,6 +8,7 @@
 07-historico-planilha.js
 08-formularios.js
 09-exportacao.js
+09b-arquivos-xlsx-zip.js
 10-tabelas.js
 11-render.js
 12-acoes.js
@@ -20,6 +21,7 @@
 18-relacao-pagamentos.js
 19-importacao-planilha.js
 20-financeiro-flexivel.js
+20b-exportacao-contador.js
 21-funcionarios.js
 21b-importar-funcionarios.js
 21c-pix.js
