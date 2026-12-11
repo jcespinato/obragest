@@ -73,6 +73,11 @@ async def nova_sessao(b, seed, largura=1300):
         o.doc=id=>{const d=doc(id),set=d.set,del=d.delete;return{...d,set:async v=>{window.__writes.push(['set',c,id]);return set(v)},
         delete:async()=>{window.__writes.push(['del',c,id]);return del()}}};return o};r.__w=1}
         if(n==='downloads'&&r){return{save:async o=>{window.__dls.push(o.filename);return r.save(o)}}}return r}}})()""")
+    # simula banco lento ('atraso') ou com erro ('erro') ao entregar a lista de usuários (sessionStorage contasModo)
+    await ctx.add_init_script(script="""(()=>{const m=sessionStorage.getItem('contasModo');if(!m||!window.claude)return;const use=window.claude.use;
+      window.claude.use=async n=>{const r=await use(n);if(n!=='db'||!r)return r;const col=r.collection;
+        return{...r,collection:c=>{const o=col(c);if(c!=='contas')return o;
+          return{...o,onSnapshot:(cb,err)=>m==='erro'?(setTimeout(()=>err&&err(new Error('permission-denied')),10),()=>{}):o.onSnapshot(x=>setTimeout(()=>cb(x),8000),err)}}}}})()""")
     return ctx, pg, erros
 
 
@@ -134,7 +139,8 @@ def alvo(act):
     return 'l1'
 
 
-IGNORAR = {'sair', 'sairSem', 'segLockNow', 'ovclose', 'close', 'tab', 'busca', 'buscaIr'}
+# recarregar: só recarrega a página (não grava nada); no navegador de teste, recarregar no meio às vezes perde o banco simulado
+IGNORAR = {'sair', 'sairSem', 'segLockNow', 'ovclose', 'close', 'tab', 'busca', 'buscaIr', 'recarregar'}
 # o que cada perfil PODE gravar (coleções); o resto é violação
 PODE = {
     'fin': {'lancamentos', 'histpag', 'pagdocs', 'notas', 'fornecedores', 'documentos', 'funcionarios', 'chamados', 'compras', 'pedidos', 'rhmovs', 'config', 'ocorrencias', 'lixeira', 'epis', 'treinamentos', 'asos', 'ferias', 'medicoes'},
@@ -350,6 +356,26 @@ async def main():
                 await pg.evaluate(f"localStorage.setItem('og.sess',JSON.stringify({forjada}))")
                 await abrir(pg)
                 confere(await pg.locator('#nav a').count() == 0, 'sessão inventada não entra: ' + forjada)
+            # banco lento ou com erro ao entregar a lista de usuários: ninguém ganha permissão enquanto isso
+            ctx2, pg2, _ = await nova_sessao(b, seed_limpo)
+            await entrar(pg2, 'comp')
+            for modo in ('atraso', 'erro'):
+                await pg2.evaluate(f"sessionStorage.setItem('contasModo','{modo}')")
+                await pg2.reload()
+                await pg2.wait_for_timeout(1500)
+                r = await pg2.evaluate("""(()=>{window.__writes=[];for(const a of ['contadorAbrir','novaObra','backup']){const b=document.createElement('button');b.dataset.act=a;b.dataset.id='obA';document.body.appendChild(b);b.click();b.remove()}
+                  return {modal:!!document.querySelector('#modal #ctPrev, #modal form'), nav:[...document.querySelectorAll('#nav a')].map(a=>a.textContent.replace(/\\d+$/,''))}})()""")
+                await pg2.wait_for_timeout(500)
+                w = [x for x in await pg2.evaluate('window.__writes') if x[1] not in SEMPRE]
+                dl = await pg2.evaluate('window.__dls')
+                confere(not r['modal'] and not w and not dl and all(n in ('Ajuda',) for n in r['nav']),
+                        f'lista de usuários {"demorando" if modo == "atraso" else "com erro"}: ninguém ganha permissão (nem a da conta do Claude)', [r, w, dl])
+            await pg2.evaluate("sessionStorage.removeItem('contasModo')")
+            await pg2.reload()
+            await pg2.wait_for_timeout(1500)
+            nav = await pg2.evaluate("[...document.querySelectorAll('#nav a')].map(a=>a.textContent)")
+            confere('Compras' in nav and 'Usuários e senhas' not in nav, 'quando a lista chega, entra só com as permissões da própria conta', nav)
+            await ctx2.close()
             # token roubado de outra conta não serve para entrar como dir
             await entrar(pg, 'mes')
             tk = await pg.evaluate("JSON.parse(localStorage.getItem('og.sess')).tk")

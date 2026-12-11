@@ -55,7 +55,7 @@ Sistema de gestão para construtora de obras públicas (obras, financeiro, compr
 
 ## Exportação para o contador
 
-- `20b-exportacao-contador.js`: Financeiro › Relatórios › **Exportar para o contador** (`A.contadorAbrir`, `A.contadorGerar`; só `fin.edit` ou `admin`, conferido no `ACTP` e dentro das funções por `podeContador()`). É para a contabilidade (ECD): entram **todos** os pagamentos e recebimentos, não só compras; o SPED Fiscal continua só com as notas de compra.
+- `20b-exportacao-contador.js`: botão **Exportar para o contador** no topo do Financeiro (ao lado do título) e também em Financeiro › Relatórios (`A.contadorAbrir`, `A.contadorGerar`; só `fin.edit` ou `admin`, conferido no `ACTP` e dentro das funções por `podeContador()`). É para a contabilidade (ECD): entram **todos** os pagamentos e recebimentos, não só compras; o SPED Fiscal continua só com as notas de compra.
 - `contadorDados(mes, crit, cx)` lê `LANC()` (contas e linhas da relação de pagamentos) com `podeVerL`, `noEscopo` e o filtro `ccChave`; critério `pag` (data de cada baixa) ou `venc` (vencimento). Cada baixa de `l.pagamentos` vira uma linha (`contadorEventos`, código interno `id-1`, `id-2`…); conta antiga sem a lista vira uma baixa só. CPF/CNPJ por `l.cnpj` ou `quemRecebeu`.
 - Abas (`contadorAbas`): Pagamentos, Recebimentos, Em aberto (vence no mês e não foi pago), Resumo (por categoria, por obra/centro de custo e totais, que fecham com a aba Pagamentos) e Pendências (pago sem comprovante, material sem nota, anexo que não baixou). A tela mostra a prévia e o aviso de LGPD (CPF e salários). Registra na auditoria.
 - Com "Incluir notas e comprovantes", sai um .zip com a planilha e `Anexos/<categoria>/<código> - <tipo> - <nome>` (baixados de `/_blob/<id>`).
@@ -93,6 +93,7 @@ Sistema de gestão para construtora de obras públicas (obras, financeiro, compr
 ## Perfis e permissões
 
 - Tudo em `src/js/04-permissoes.js`: `PERFIS`, `PERM` (permissões por perfil), `NAV` (menu) e `ACTP` (ações conferidas no clique e no `data-ch` por `actOk`). **Toda ação que grava algo precisa de uma linha em `ACTP`** com a mesma permissão que mostra o botão; o `testes/seguranca.py` dispara todas as ações com perfis sem permissão e reprova se alguma gravar. "Ver como" (`UI.preview`) só vale com `ACC.admin`. Com login, quem não tem obra marcada nem "Vê todas as obras" não vê obra nenhuma (`escopo()`).
+- **Fechado enquanto carrega:** só o modo local (arquivo aberto fora do Claude) tem acesso livre. No sistema publicado, enquanto o banco carrega (`mode` diferente de `'db'`) ou enquanto a coleção `contas` não chegou (`GOT`), `calcAcessoClaude`/`aplicarLogin` deixam a pessoa sem perfil nenhum e `can('admin')` é falso; se `contas` não chega ou dá erro, `loginGate` continua bloqueando (nunca cai no acesso da conta do Claude). O `testes/seguranca.py` confere isso com a lista de usuários atrasada e com erro.
 
 - Perfis em `PERFIS`; permissões por perfil em `PERM` (strings separadas por espaço). Uma pessoa pode ter vários perfis — as permissões somam.
 - `can('perm')` verifica. Telas: entrada em `NAV` com `p:'v:...'`. Ações sensíveis também são conferidas no clique pelo mapa `ACTP` (seção segurança): ao criar uma ação sensível nova, adicione-a lá.
@@ -122,7 +123,7 @@ Todos usam dados **inventados** (`testes/seed.js`, gerado por `testes/dados_test
 | `python testes/layout.py index.html` | nada cortado ou mais largo que a tela, em 7 tamanhos |
 | `python testes/smoke.py index.html` | todas as telas abrem sem erro |
 | `python testes/integracao.py index.html` | cada mudança aparece sozinha em todas as telas ligadas (painel, pendências, financeiro, compras, obra), sem recarregar, e os fluxos entre perfis: Mestre → Compras → Financeiro → Direção, devolução e cancelamento, ferramenta → almoxarifado → compra, RDO → Engenheiro e Direção |
-| `python testes/seguranca.py index.html` | ataques: telas fora do perfil pelo endereço, todas as ações disparadas por perfis sem permissão (reprova se gravar), código injetado em todos os campos de texto, sessão inventada, força bruta, login bloqueado, "Ver como", exportação para o contador só por Financeiro e Direção e escala de privilégio pelo banco (limite conhecido). `SECOES=24` roda só as seções escolhidas |
+| `python testes/seguranca.py index.html` | ataques: telas fora do perfil pelo endereço, todas as ações disparadas por perfis sem permissão (reprova se gravar), código injetado em todos os campos de texto, sessão inventada, força bruta, login bloqueado, "Ver como", lista de usuários demorando ou com erro (ninguém ganha permissão), exportação para o contador só por Financeiro e Direção e escala de privilégio pelo banco (limite conhecido). `SECOES=24` roda só as seções escolhidas |
 | `python testes/imagens.py antes.html depois.html` | compara as telas como imagem, pixel a pixel (use ao mexer em estilo) |
 
 Instalação: `pip install -r testes/requirements.txt && python -m playwright install chromium`. Os testes abrem o navegador no fuso de Brasília (`timezone_id`), então dão o mesmo resultado em qualquer máquina (ou defina `CHROME` com o caminho do Chrome).
