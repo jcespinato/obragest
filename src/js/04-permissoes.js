@@ -226,5 +226,8 @@ const ACTP = {
   relF: 'v:fin',
   expHist: 'v:compras',
   expOrc: 'v:obras',
-  baixSped: 'v:compras'
+  baixSped: 'v:compras',
+  // exportação para o contador: só Financeiro e Direção
+  contadorAbrir: ['fin.edit', 'admin'],
+  contadorGerar: ['fin.edit', 'admin']
 };

@@ -9,7 +9,7 @@ com RDO, auditoria, login com usuário e senha e central de ajuda. Interface em 
 
 | Pasta / arquivo | O que tem |
 | --- | --- |
-| `src/` | Código-fonte: `pagina.html` (esqueleto), `css/`, `js/` (47 módulos, na ordem de `modulos.txt`) e `tipos.js` (tipos dos dados) |
+| `src/` | Código-fonte: `pagina.html` (esqueleto), `css/`, `js/` (49 módulos, na ordem de `modulos.txt`) e `tipos.js` (tipos dos dados) |
 | `index.html` | Gerado a partir de `src/` com `node build.mjs`. Não edite à mão. |
 | `build.mjs` | Monta o `index.html` (só Node.js, sem dependências) |
 | `testes/` | Testes automáticos com dados **inventados** e a plataforma simulada |

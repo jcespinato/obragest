@@ -11,7 +11,7 @@ async def main():
     res={}
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path=os.environ.get('CHROME') or None)
-        ctx=await b.new_context(viewport={'width':1300,'height':900}); await ctx.route('**/fonts.googleapis.com/**', lambda r: r.abort())
+        ctx=await b.new_context(timezone_id='America/Sao_Paulo', viewport={'width':1300,'height':900}); await ctx.route('**/fonts.googleapis.com/**', lambda r: r.abort())
         pg=await ctx.new_page(); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.clock.set_fixed_time('2026-12-09T15:00:00-03:00')
         await pg.goto((AQUI/'blank.html').as_uri()); await pg.evaluate(open(AQUI/'seed.js').read())

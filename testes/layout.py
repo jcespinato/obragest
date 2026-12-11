@@ -14,7 +14,7 @@ async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path=os.environ.get('CHROME') or None); errs=[]; issues=[]
         for (w,h) in VPS:
-            ctx=await b.new_context(viewport={'width':w,'height':h}); await ctx.route('**/fonts.googleapis.com/**', lambda r: r.abort())
+            ctx=await b.new_context(timezone_id='America/Sao_Paulo', viewport={'width':w,'height':h}); await ctx.route('**/fonts.googleapis.com/**', lambda r: r.abort())
             pg=await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(f'{w}: {e}'))
             await pg.goto((RAIZ/'testes'/'blank.html').as_uri()); await pg.evaluate((RAIZ/'testes'/'seed.js').read_text())
             await ctx.add_init_script(path=str(RAIZ/'testes'/'mock.js'))

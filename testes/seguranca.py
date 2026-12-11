@@ -56,7 +56,7 @@ def envenena(v, k=''):
 
 
 async def nova_sessao(b, seed, largura=1300):
-    ctx = await b.new_context(viewport={'width': largura, 'height': 900}, accept_downloads=True)
+    ctx = await b.new_context(timezone_id='America/Sao_Paulo', viewport={'width': largura, 'height': 900}, accept_downloads=True)
     await ctx.route('**/fonts.googleapis.com/**', lambda r: r.abort())
     pg = await ctx.new_page()
     erros = []
@@ -264,6 +264,18 @@ async def main():
                     confere(not fora, f'{u}: não exporta dados de telas que não são dele', fora)
                 sens = [x for x in dls if x[0] in ('backup', 'expAud')]
                 confere(not sens, f'{u}: não baixa cópia de segurança nem auditoria', sens)
+                if u in ('mes', 'comp', 'eng', 'fin'):
+                    # exportação para o contador: mesmo com o formulário montado à mão, só Financeiro e Direção geram o arquivo
+                    await pg.evaluate("""(()=>{window.__dls=[];const d=document.createElement('div');d.id='ctFake';
+                      d.innerHTML='<input id=ctMes value=2026-11><select id=ctCrit><option value=pag selected></select><select id=ctCC><option value="" selected></select><input type=checkbox id=ctZip>';
+                      document.body.appendChild(d);for(const a of ['contadorAbrir','contadorGerar']){const b=document.createElement('button');b.dataset.act=a;document.body.appendChild(b);b.click();b.remove()}})()""")
+                    await pg.wait_for_timeout(800)
+                    abriu = await pg.evaluate("!!document.querySelector('#modal #ctPrev')")
+                    cont = await pg.evaluate("(()=>{const d=window.__dls;document.getElementById('ctFake')?.remove();return d})()")
+                    if u == 'fin':
+                        confere(len(cont) == 1 and cont[0].startswith('Contador 2026-11'), 'fin: o mesmo roteiro exporta para o contador (o teste acima vale)', cont)
+                    else:
+                        confere(not cont and not abriu, f'{u}: não exporta para o contador', cont)
                 if dls:
                     avisos.append(f'{u} pode exportar: ' + ', '.join(sorted({a for a, _ in dls})))
                 if recarregou:
