@@ -82,7 +82,8 @@ async function boot() {
       },
       err => {
         console.warn(c, err);
-        got.add(c);
+        // erro ao ler os usuários não conta como "carregado": o login continua exigido (loginGate espera)
+        if (c !== 'contas') got.add(c);
         if (got.size === COLS.length) {
           clearTimeout(tm);
           mode = 'db';

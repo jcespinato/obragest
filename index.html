@@ -618,8 +618,10 @@ function calcAcesso() {
 }
 function calcAcessoClaude() {
   if (mode !== 'db') {
+    // só o arquivo aberto fora do Claude (modo local, uma pessoa no próprio computador) tem acesso livre;
+    // enquanto o sistema publicado carrega (ou se o banco não abriu), ninguém tem permissão nenhuma
     ACC.ready = true;
-    ACC.roles = [UI.perfil];
+    ACC.roles = mode === 'local' ? [UI.perfil] : [];
     ACC.admin = mode === 'local';
     ACC.obras = [];
     return;
@@ -635,14 +637,17 @@ function calcAcessoClaude() {
 // "Ver como" só vale para quem pode usá-lo (administrador / Direção), mesmo se alguém mexer no seletor pelo console
 const ROLES = () => (mode === 'db' && UI.preview && ACC.admin && PERFIS[UI.preview] ? [UI.preview] : ACC.roles);
 const can = a =>
-  a === 'admin' ? mode !== 'db' || ACC.admin || ROLES().includes('diretoria') : ROLES().some(r => (PERM[r] || '').split(' ').includes(a));
+  a === 'admin'
+    ? mode === 'local' || (mode === 'db' && (ACC.admin || ROLES().includes('diretoria')))
+    : ROLES().some(r => (PERM[r] || '').split(' ').includes(a));
 const rolesLabel = () =>
   ROLES()
     .map(r => PERFIS[r])
     .join(' + ') || 'Sem perfil';
 function escopo() {
   const R = ROLES();
-  if (mode !== 'db' || (UI.preview && ACC.admin) || R.some(r => GLOBAIS.includes(r))) return null;
+  if (mode === 'local' || (mode === 'db' && ((UI.preview && ACC.admin) || R.some(r => GLOBAIS.includes(r))))) return null;
+  if (mode !== 'db') return []; // carregando: nenhuma obra
   // com login: sem obra marcada e sem "Vê todas as obras", a pessoa não vê obra nenhuma (antes via todas)
   if (me.conta) return ACC.todasObras ? null : ACC.obras;
   return ACC.obras.length ? ACC.obras : null;
@@ -14372,7 +14377,7 @@ VIEWS.seguranca = () => {
   } else if (T.cur === 'lixeira') {
     const Lx = all('lixeira').sort(by(x => x.em, -1));
     b =
-      `<div class="tip"><span>Tudo o que é excluído no sistema fica guardado aqui e pode ser restaurado. ${ACC.admin || mode !== 'db' ? 'O administrador pode apagar de vez.' : ''}</span>${ACC.admin || mode !== 'db' ? '<button class="btn s sm" data-act="lxLimpar">Apagar itens com mais de 180 dias</button>' : ''}</div>` +
+      `<div class="tip"><span>Tudo o que é excluído no sistema fica guardado aqui e pode ser restaurado. ${ACC.admin || mode === 'local' ? 'O administrador pode apagar de vez.' : ''}</span>${ACC.admin || mode !== 'db' ? '<button class="btn s sm" data-act="lxLimpar">Apagar itens com mais de 180 dias</button>' : ''}</div>` +
       tbl(
         [
           [
@@ -14388,7 +14393,7 @@ VIEWS.seguranca = () => {
           [
             '',
             x =>
-              `<button class="btn s sm" data-act="lxRest" data-id="${esc(x.id)}">Restaurar</button>${ACC.admin || mode !== 'db' ? ` <button class="btn d sm" data-act="lxApagar" data-id="${esc(x.id)}">Apagar de vez</button>` : ''}`
+              `<button class="btn s sm" data-act="lxRest" data-id="${esc(x.id)}">Restaurar</button>${ACC.admin || mode === 'local' ? ` <button class="btn d sm" data-act="lxApagar" data-id="${esc(x.id)}">Apagar de vez</button>` : ''}`
           ]
         ],
         Lx,
@@ -15096,6 +15101,12 @@ function senhaFraca(p, login) {
 }
 // identidade e perfis vêm do login quando ele está ativo
 function aplicarLogin() {
+  // a lista de usuários ainda não chegou: não dá para saber se o login é exigido, então ninguém tem permissão
+  if (mode === 'db' && !GOT.has('contas')) {
+    ACC.roles = [];
+    ACC.admin = false;
+    return;
+  }
   all('contas').forEach(c => {
     NAMES['c_' + c.id] = c.nome || c.id;
   });
@@ -15124,12 +15135,14 @@ function loginGate() {
   if (mode !== 'db') return false;
   if (!GOT.has('contas')) {
     if (!LOG.tGate) LOG.tGate = Date.now();
-    if (Date.now() - LOG.tGate < 15000) {
-      $('#nav').innerHTML = '';
-      $('#view').innerHTML = '<div class="empty">Carregando…</div>';
-      setTimeout(schedule, 1500);
-      return true;
-    }
+    $('#nav').innerHTML = '';
+    // sem a lista de usuários o sistema não abre (nunca entra sem login por demora ou erro do banco)
+    $('#view').innerHTML =
+      Date.now() - LOG.tGate < 15000
+        ? '<div class="empty">Carregando…</div>'
+        : '<div class="empty">Não foi possível carregar a lista de usuários. <button class="btn s sm" data-act="recarregar">Recarregar a página</button></div>';
+    setTimeout(schedule, 1500);
+    return true;
   }
   if (!loginAtivo()) return false;
   const s = sessao();
@@ -16310,7 +16323,8 @@ async function boot() {
       },
       err => {
         console.warn(c, err);
-        got.add(c);
+        // erro ao ler os usuários não conta como "carregado": o login continua exigido (loginGate espera)
+        if (c !== 'contas') got.add(c);
         if (got.size === COLS.length) {
           clearTimeout(tm);
           mode = 'db';

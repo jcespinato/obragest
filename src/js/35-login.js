@@ -161,6 +161,12 @@ function senhaFraca(p, login) {
 }
 // identidade e perfis vêm do login quando ele está ativo
 function aplicarLogin() {
+  // a lista de usuários ainda não chegou: não dá para saber se o login é exigido, então ninguém tem permissão
+  if (mode === 'db' && !GOT.has('contas')) {
+    ACC.roles = [];
+    ACC.admin = false;
+    return;
+  }
   all('contas').forEach(c => {
     NAMES['c_' + c.id] = c.nome || c.id;
   });
@@ -189,12 +195,14 @@ function loginGate() {
   if (mode !== 'db') return false;
   if (!GOT.has('contas')) {
     if (!LOG.tGate) LOG.tGate = Date.now();
-    if (Date.now() - LOG.tGate < 15000) {
-      $('#nav').innerHTML = '';
-      $('#view').innerHTML = '<div class="empty">Carregando…</div>';
-      setTimeout(schedule, 1500);
-      return true;
-    }
+    $('#nav').innerHTML = '';
+    // sem a lista de usuários o sistema não abre (nunca entra sem login por demora ou erro do banco)
+    $('#view').innerHTML =
+      Date.now() - LOG.tGate < 15000
+        ? '<div class="empty">Carregando…</div>'
+        : '<div class="empty">Não foi possível carregar a lista de usuários. <button class="btn s sm" data-act="recarregar">Recarregar a página</button></div>';
+    setTimeout(schedule, 1500);
+    return true;
   }
   if (!loginAtivo()) return false;
   const s = sessao();

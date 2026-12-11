@@ -34,8 +34,10 @@ function calcAcesso() {
 }
 function calcAcessoClaude() {
   if (mode !== 'db') {
+    // só o arquivo aberto fora do Claude (modo local, uma pessoa no próprio computador) tem acesso livre;
+    // enquanto o sistema publicado carrega (ou se o banco não abriu), ninguém tem permissão nenhuma
     ACC.ready = true;
-    ACC.roles = [UI.perfil];
+    ACC.roles = mode === 'local' ? [UI.perfil] : [];
     ACC.admin = mode === 'local';
     ACC.obras = [];
     return;
@@ -51,14 +53,17 @@ function calcAcessoClaude() {
 // "Ver como" só vale para quem pode usá-lo (administrador / Direção), mesmo se alguém mexer no seletor pelo console
 const ROLES = () => (mode === 'db' && UI.preview && ACC.admin && PERFIS[UI.preview] ? [UI.preview] : ACC.roles);
 const can = a =>
-  a === 'admin' ? mode !== 'db' || ACC.admin || ROLES().includes('diretoria') : ROLES().some(r => (PERM[r] || '').split(' ').includes(a));
+  a === 'admin'
+    ? mode === 'local' || (mode === 'db' && (ACC.admin || ROLES().includes('diretoria')))
+    : ROLES().some(r => (PERM[r] || '').split(' ').includes(a));
 const rolesLabel = () =>
   ROLES()
     .map(r => PERFIS[r])
     .join(' + ') || 'Sem perfil';
 function escopo() {
   const R = ROLES();
-  if (mode !== 'db' || (UI.preview && ACC.admin) || R.some(r => GLOBAIS.includes(r))) return null;
+  if (mode === 'local' || (mode === 'db' && ((UI.preview && ACC.admin) || R.some(r => GLOBAIS.includes(r))))) return null;
+  if (mode !== 'db') return []; // carregando: nenhuma obra
   // com login: sem obra marcada e sem "Vê todas as obras", a pessoa não vê obra nenhuma (antes via todas)
   if (me.conta) return ACC.todasObras ? null : ACC.obras;
   return ACC.obras.length ? ACC.obras : null;

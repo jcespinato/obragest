@@ -854,7 +854,7 @@ VIEWS.seguranca = () => {
   } else if (T.cur === 'lixeira') {
     const Lx = all('lixeira').sort(by(x => x.em, -1));
     b =
-      `<div class="tip"><span>Tudo o que é excluído no sistema fica guardado aqui e pode ser restaurado. ${ACC.admin || mode !== 'db' ? 'O administrador pode apagar de vez.' : ''}</span>${ACC.admin || mode !== 'db' ? '<button class="btn s sm" data-act="lxLimpar">Apagar itens com mais de 180 dias</button>' : ''}</div>` +
+      `<div class="tip"><span>Tudo o que é excluído no sistema fica guardado aqui e pode ser restaurado. ${ACC.admin || mode === 'local' ? 'O administrador pode apagar de vez.' : ''}</span>${ACC.admin || mode !== 'db' ? '<button class="btn s sm" data-act="lxLimpar">Apagar itens com mais de 180 dias</button>' : ''}</div>` +
       tbl(
         [
           [
@@ -870,7 +870,7 @@ VIEWS.seguranca = () => {
           [
             '',
             x =>
-              `<button class="btn s sm" data-act="lxRest" data-id="${esc(x.id)}">Restaurar</button>${ACC.admin || mode !== 'db' ? ` <button class="btn d sm" data-act="lxApagar" data-id="${esc(x.id)}">Apagar de vez</button>` : ''}`
+              `<button class="btn s sm" data-act="lxRest" data-id="${esc(x.id)}">Restaurar</button>${ACC.admin || mode === 'local' ? ` <button class="btn d sm" data-act="lxApagar" data-id="${esc(x.id)}">Apagar de vez</button>` : ''}`
           ]
         ],
         Lx,
