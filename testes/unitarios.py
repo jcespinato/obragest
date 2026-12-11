@@ -108,10 +108,63 @@ CASOS = [
       it:[{descricao:'Cimento',codigo:'C1',ncm:'25232910',unid:'SC',qtd:40,vUnit:38.9,total:1556,cst:'102',orig:'0',cfop:'1556',frete:21.91},
           {descricao:'Vergalhão',codigo:'V1',ncm:'72142000',unid:'BR',qtd:30,vUnit:42.5,total:1275,cst:'00',orig:'0',cfop:'1556',bcIcms:1275,aliqIcms:12,icms:153,ipi:12.75,frete:17.95}]}];
       return window.__checaSped(O.geraSped('2026-12',G))})()""", [], 'arquivo do SPED: campos de cada registro, blocos, contagens e totais da nota conferem'],
+    # arquivos .zip e .xlsx gerados sem biblioteca (exportação para o contador)
+    ["O.crc32(new TextEncoder().encode('123456789'))", 3421780262, 'CRC-32 padrão do ZIP'],
+    ["O.xlsxSerial('2026-12-10')", 46366, 'data vira número de série do Excel'],
+    ["O.xlsxSerial('10/12/2026')", None, 'texto que não é data não vira número'],
+    ["O.nomeArqSeguro('Nota/fiscal: \"x\" é ok?')", 'Nota fiscal x é ok', 'nome de arquivo só com caracteres seguros'],
 ]
 
 
 CHECA_SPED = (AQUI / 'checa_sped.js').read_text()
+
+
+async def confere_arquivos(pg):
+    """Gera um .xlsx e um .zip no navegador e lê com o Python, como o Excel e o Windows leriam."""
+    import base64, io, zipfile, xml.dom.minidom
+    b64 = await pg.evaluate("""async () => {
+      const O = window.__OG;
+      const x = O.xlsxPlanilha([{ nome: 'Pagamentos', colunas: [{t:'Data',tipo:'data',w:12},{t:'Descrição',tipo:'texto',w:30},{t:'Valor',tipo:'moeda',w:14}],
+        linhas: [['2026-11-05', '=1+1 <b>&"', 1234.5], ['2026-11-30', 'Ação ç', 0.1]] }, { nome: 'Resumo', colunas: [{t:'Item',tipo:'texto'}], linhas: [] }]);
+      const z = O.zipArquivos([{ nome: 'Pasta/ação.txt', dados: 'olá' }, { nome: 'b.bin', dados: new Uint8Array([0, 255, 7]) }]);
+      const enc = async bl => { const u = new Uint8Array(await bl.arrayBuffer()); let s = ''; for (const c of u) s += String.fromCharCode(c); return btoa(s); };
+      return [await enc(x), await enc(z)];
+    }""")
+    falhas = 0
+
+    def confere(c, nome):
+        nonlocal falhas
+        falhas += not c
+        print('  ok  ' if c else '  FALHOU', nome)
+
+    xb, zb = (base64.b64decode(x) for x in b64)
+    zx = zipfile.ZipFile(io.BytesIO(xb))
+    confere(zx.testzip() is None, 'xlsx: pacote ZIP íntegro (CRC confere)')
+    nomes = set(zx.namelist())
+    confere({'[Content_Types].xml', 'xl/workbook.xml', 'xl/styles.xml', 'xl/worksheets/sheet1.xml', 'xl/worksheets/sheet2.xml'} <= nomes, 'xlsx: partes obrigatórias presentes')
+    ok_xml = True
+    for n in nomes:
+        try:
+            xml.dom.minidom.parseString(zx.read(n))
+        except Exception:
+            ok_xml = False
+    confere(ok_xml, 'xlsx: todo XML é válido')
+    s1 = zx.read('xl/worksheets/sheet1.xml').decode()
+    confere('<f>' not in s1 and '=1+1 &lt;b&gt;&amp;&quot;' in s1, 'xlsx: texto com = e < vira texto, nunca fórmula nem HTML')
+    confere('state="frozen"' in s1 and '<v>46331</v>' in s1, 'xlsx: primeira linha fixa e data como data')
+    try:
+        import openpyxl
+    except ImportError:
+        openpyxl = None
+    if openpyxl:
+        wb = openpyxl.load_workbook(io.BytesIO(xb))
+        ws = wb['Pagamentos']
+        confere(wb.sheetnames == ['Pagamentos', 'Resumo'], 'xlsx: abas na ordem (lido pelo openpyxl)')
+        confere(ws['A2'].value.date().isoformat() == '2026-11-05' and ws['C2'].value == 1234.5 and ws['A1'].font.b, 'xlsx: data, valor e título em negrito (openpyxl)')
+        confere(ws.freeze_panes == 'A2' and ws['C2'].number_format == '#,##0.00', 'xlsx: linha fixa e formato de moeda (openpyxl)')
+    zz = zipfile.ZipFile(io.BytesIO(zb))
+    confere(zz.testzip() is None and zz.read('Pasta/ação.txt').decode() == 'olá' and zz.read('b.bin') == bytes([0, 255, 7]), 'zip: nomes com acento e conteúdo binário intactos')
+    return falhas
 
 
 async def main():
@@ -148,6 +201,7 @@ async def main():
             ok = obtido == esperado
             falhas += not ok
             print('  ok  ' if ok else '  FALHOU', nome, '' if ok else f'→ esperado {json.dumps(esperado, ensure_ascii=False)}, veio {json.dumps(obtido, ensure_ascii=False)}')
+        falhas += await confere_arquivos(pg)
         if erros:
             falhas += 1
             print('  FALHOU erros de JavaScript', erros[:3])

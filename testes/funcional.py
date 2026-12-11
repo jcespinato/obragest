@@ -71,6 +71,110 @@ async def texto(pg, sel='#view'):
     return await pg.inner_text(sel)
 
 
+def eventos_esperados(lancs, mes):
+    """Pagamentos de cada conta no mês (pela data do pagamento), como a exportação deve listar."""
+    ev = []
+    for l in lancs:
+        if l.get('cancelado'):
+            continue
+        ps = l.get('pagamentos') or []
+        if ps:
+            ev += [(l, p.get('data'), p.get('valorFinal') or 0) for p in ps if str(p.get('data', ''))[:7] == mes]
+        elif (l.get('valorPago') or 0) > 0 and str(l.get('dataPag') or l.get('venc') or '')[:7] == mes:
+            ev.append((l, l.get('dataPag') or l.get('venc'), l.get('totalPago') or l.get('valorPago')))
+    return ev
+
+
+async def exporta_contador(pg, mes, crit='pag'):
+    await pg.evaluate("location.hash='financeiro'"); await pg.wait_for_timeout(400)
+    await pg.click('#view [data-act=tab][data-k="rel"]'); await pg.wait_for_timeout(300)
+    await pg.click('#view [data-act="contadorAbrir"]'); await pg.wait_for_timeout(300)
+    await pg.fill('#ctMes', mes)
+    await pg.select_option('#ctCrit', crit)
+    await pg.evaluate("document.querySelector('#ctMes').dispatchEvent(new Event('change'))"); await pg.wait_for_timeout(300)
+    previa = await pg.inner_text('#ctPrev')
+    await pg.evaluate("window.__dl='';window.__dlB64=''")
+    await pg.click('#modal [data-act="contadorGerar"]'); await pg.wait_for_timeout(1200)
+    import base64
+    nome = await pg.evaluate('window.__dl')
+    dados = base64.b64decode(await pg.evaluate("window.__dlB64||''") or b'')
+    return nome, dados, previa
+
+
+async def exportacao_contador(pg):
+    import io
+    try:
+        import openpyxl
+    except ImportError:
+        confere(False, 'openpyxl instalado para conferir a planilha (pip install -r testes/requirements.txt)')
+        return
+    # uma conta de vale-transporte paga em duas vezes, sem comprovante, para conferir as linhas e as pendências
+    await pg.evaluate("""(async()=>{const db=await window.claude.use('db');await db.collection('lancamentos').doc('lct1').set({id:'lct1',tipo:'pagar',
+      descricao:'VALE TRANSPORTE NOVEMBRO',fornecedor:'TRANSPORTE URBANO EXEMPLO',valor:1000,valorPago:1000,totalPago:1010,venc:'2026-12-01',obraId:'obA',
+      cc:'Escola Vila Nova',forma:'PIX',fonte:'Banco A',pagamentos:[{data:'2026-12-02',principal:600,juros:0,desconto:0,valorFinal:600,forma:'PIX',fonte:'Banco A'},
+      {data:'2026-12-05',principal:400,juros:10,desconto:0,valorFinal:410,forma:'PIX',fonte:'Banco A'}],criadoPor:'c_fin'})})()""")
+    await pg.wait_for_timeout(400)
+    for quem in ('comp', 'eng'):
+        await entrar(pg, quem)
+        await pg.evaluate("location.hash='financeiro'"); await pg.wait_for_timeout(300)
+        tem = await pg.evaluate("!!document.querySelector('#view [data-act=tab][data-k=\"rel\"]')")
+        if tem:
+            await pg.click('#view [data-act=tab][data-k="rel"]'); await pg.wait_for_timeout(300)
+        confere(await pg.locator('#view [data-act="contadorAbrir"]').count() == 0, f'{quem}: não vê o botão de exportar para o contador')
+    await entrar(pg, 'fin')
+    lancs = await banco(pg, 'lancamentos')
+    for mes in ('2026-11', '2026-12'):
+        nome, dados, previa = await exporta_contador(pg, mes)
+        confere(nome.startswith('Contador ' + mes) and nome.endswith('.xlsx'), f'{mes}: arquivo com o nome do mês', nome)
+        if not dados:
+            confere(False, f'{mes}: planilha gerada')
+            continue
+        wb = openpyxl.load_workbook(io.BytesIO(dados))
+        confere(wb.sheetnames == ['Pagamentos', 'Recebimentos', 'Em aberto', 'Resumo', 'Pendências'], f'{mes}: as cinco abas', wb.sheetnames)
+        ws = wb['Pagamentos']
+        linhas = [r for r in ws.iter_rows(min_row=2, values_only=True) if any(v is not None for v in r)]
+        ev = [e for e in eventos_esperados(lancs, mes) if e[0]['tipo'] == 'pagar']
+        confere(len(linhas) == len(ev), f'{mes}: uma linha por pagamento feito no mês', (len(linhas), len(ev)))
+        soma = round(sum(r[10] or 0 for r in linhas), 2)
+        confere(abs(soma - round(sum(e[2] for e in ev), 2)) < 0.01, f'{mes}: total pago bate com os pagamentos', soma)
+        res = {(r[0], r[1]): r for r in wb['Resumo'].iter_rows(min_row=2, values_only=True)}
+        confere(abs((res.get(('Total do mês', 'Total pago')) or [0, 0, 0])[2] - soma) < 0.01, f'{mes}: resumo fecha com a aba Pagamentos')
+        confere(f'{len(linhas)}' in previa, f'{mes}: a prévia mostra a quantidade de pagamentos', previa[:120])
+        if mes == '2026-12':
+            vt = [r for r in linhas if str(r[19]).startswith('lct1')]
+            confere(sorted(r[19] for r in vt) == ['lct1-1', 'lct1-2'], 'pagamento parcial vira uma linha por baixa')
+            confere(all(r[6] == 'Pessoal' and r[7] == 'Escola Vila Nova' for r in vt), 'categoria e obra certas na linha', [r[6:9] for r in vt])
+            confere([r[11] for r in vt if r[19] == 'lct1-2'] == [10], 'juros da baixa na coluna de juros/desconto')
+            confere(isinstance(vt[0][0], __import__('datetime').datetime) and isinstance(vt[0][10], (int, float)), 'data como data e valor como número')
+            pend = [r[5] for r in wb['Pendências'].iter_rows(min_row=2, values_only=True)]
+            confere('lct1-1' in pend and 'lct1-2' in pend, 'pagamento sem comprovante aparece em Pendências')
+    # pelo vencimento: a conta que vence em dezembro entra inteira
+    nome, dados, previa = await exporta_contador(pg, '2026-12', 'venc')
+    if dados:
+        linhas = [r for r in openpyxl.load_workbook(io.BytesIO(dados))['Pagamentos'].iter_rows(min_row=2, values_only=True)]
+        confere(all(str(r[1])[:7] == '2026-12' for r in linhas if r[1]), 'pelo vencimento: só contas que vencem no mês')
+    # com notas e comprovantes: sai um .zip com a planilha dentro; anexo que não baixar vai para Pendências
+    await pg.evaluate("location.hash='financeiro'"); await pg.wait_for_timeout(300)
+    await pg.click('#view [data-act=tab][data-k="rel"]'); await pg.wait_for_timeout(300)
+    await pg.click('#view [data-act="contadorAbrir"]'); await pg.wait_for_timeout(300)
+    await pg.fill('#ctMes', '2026-11')
+    await pg.check('#ctZip')
+    await pg.evaluate("window.__dl='';window.__dlB64=''")
+    await pg.click('#modal [data-act="contadorGerar"]'); await pg.wait_for_timeout(2500)
+    import base64, zipfile
+    nome = await pg.evaluate('window.__dl')
+    zb = base64.b64decode(await pg.evaluate("window.__dlB64||''") or b'')
+    ok = nome.endswith('.zip') and zb[:2] == b'PK'
+    confere(ok, 'com anexos: sai um arquivo .zip', nome)
+    if ok:
+        z = zipfile.ZipFile(io.BytesIO(zb))
+        xl = [n for n in z.namelist() if n.endswith('.xlsx')]
+        confere(z.testzip() is None and len(xl) == 1, 'o .zip está íntegro e leva a planilha', z.namelist()[:5])
+        confere(all(n.startswith('Anexos/') or n.endswith('.xlsx') for n in z.namelist()), 'anexos ficam na pasta Anexos, separados por categoria')
+    aud = [a for a in await banco(pg, 'auditoria') if a.get('acao') == 'Exportou para o contador']
+    confere(len(aud) >= 2, 'exportação registrada na auditoria')
+
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=os.environ.get('CHROME') or None)
@@ -609,6 +713,8 @@ async def main():
         await pg.click('#fok'); await pg.wait_for_timeout(300)
         confere('nova versão' in await pg.inner_text('#ferr'), 'nova versão de documento exige o arquivo')
         await pg.keyboard.press('Escape')
+        print('Exportação para o contador')
+        await exportacao_contador(pg)
         confere(not erros, 'nenhum erro de JavaScript', erros[:3])
         await b.close()
     print(f'\n{oks} verificações ok, {len(falhas)} falharam')
